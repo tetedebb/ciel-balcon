@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1020">
+<title>Ciel du balcon</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, nocturne, précis comme un carnet d'observation.
+   IDEA: une carte de fenêtre de ciel, comme un masque d'horizon d'observatoire.
+   PICTURE: le graphique azimut/hauteur où le ciel dégagé est la seule zone éclairée.
+   COLOUR and TYPE: nuit bleu encre, ciel bleu, corail pour les cibles ; Instrument Sans.
+   LAYOUT: une colonne de téléphone, onglets en bas, graphique en haut de chaque vue. */
+:root{color-scheme:dark;--bg:#0a1020;--panel:#121a2e;--line:#26324f;--ink:#ebe8e1;--mute:#a3abbf;--sky:#3d78b8;--acc:#ff7a66;--lo:#ffcf9e;--hi:#9fd4ff}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+html.rouge{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-45deg) brightness(.75)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;max-width:760px;margin:0 auto}
+h1{font-size:30px;line-height:1.05;margin:0 0 6px;font-weight:700}
+h2{font-size:19px;margin:26px 0 8px;font-weight:600}
+.resume{margin:0;color:var(--mute);font-size:15px}
+.resume b{color:var(--ink)}
+main{padding:0 max(4vw,16px) 96px;max-width:760px;margin:0 auto}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#230c07;font-weight:600}
+input,select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0e1528}
+input[type=number]{width:6.5em}
+input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--acc)}
+textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,Consolas,monospace;color:var(--ink);background:#0e1528;border:1px solid var(--line);border-radius:10px;padding:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:8px 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.seg button{min-height:40px;padding:6px 12px}
+.chips button.on,.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.fig{position:relative;height:clamp(240px,46vh,400px);border-radius:12px;overflow:hidden;background:var(--panel)}
+.fig.petit{height:clamp(200px,34vh,300px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+#editeur{touch-action:none}
+.temps{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;margin:10px 0 4px}
+.temps output{font-variant-numeric:tabular-nums;font-weight:600;min-width:3.2em;text-align:right}
+input[type=range]{width:100%;min-height:44px;padding:0;border:0;background:none;accent-color:var(--acc)}
+.legende,.aide{color:var(--mute);font-size:14px;margin:6px 0}
+.legende i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 8px;vertical-align:-1px}
+.echelle{position:relative;height:18px;margin:6px 0 0;font-size:13px;color:var(--mute)}
+.echelle span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.liste{list-style:none;margin:0;padding:0}
+.liste li{padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.liste li.sel{background:#16213b;border-radius:10px}
+.l1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.l1 b{font-size:17px}
+.l1 em{font-style:normal;color:var(--mute);font-size:13px}
+.l2{font-size:14px;color:var(--mute);margin:2px 0 6px}
+.l2 strong{color:var(--ink);font-weight:600}
+.barre{position:relative;height:8px;border-radius:4px;background:#1a2440;overflow:hidden}
+.barre i{position:absolute;top:0;bottom:0;background:var(--sky)}
+.barre u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--acc)}
+.vide{color:var(--mute);padding:16px 0}
+.viseur{position:relative;aspect-ratio:4/3;max-height:42vh;width:100%;border-radius:12px;overflow:hidden;background:#05080f}
+.viseur video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.croix::before,.croix::after{content:"";position:absolute;background:var(--acc)}
+.croix::before{left:50%;top:calc(50% - 28px);width:2px;height:56px;margin-left:-1px}
+.croix::after{top:50%;left:calc(50% - 28px);height:2px;width:56px;margin-top:-1px}
+.lecture{position:absolute;left:8px;right:8px;bottom:8px;padding:6px 10px;border-radius:8px;background:rgba(5,8,15,.72);font-size:15px;font-variant-numeric:tabular-nums}
+.hold{width:100%;min-height:68px;font-size:18px;font-weight:600;touch-action:none;-webkit-touch-callout:none}
+.hold.on{background:var(--acc);color:#230c07;border-color:var(--acc)}
+details{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:4px 12px}
+summary{min-height:40px;display:flex;align-items:center;cursor:pointer}
+label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.champ{display:grid;gap:4px;margin:12px 0}
+.champ>span{font-size:14px;color:var(--mute)}
+.alerte{background:#3a1d1a;border:1px solid #7a3a30;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0c1324;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;border-radius:0;background:none;min-height:58px;color:var(--mute);font-weight:600}
+.tabs button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ciel du balcon</h1>
+  <p id="resume" class="resume">Chargement...</p>
+</header>
+<main>
+<div id="insecure" class="alerte" hidden>Cette page n'est pas ouverte en https : la boussole, le GPS et la caméra seront bloqués par le navigateur. Le calcul et le dessin au doigt fonctionnent quand même.</div>
+
+<section id="v-ciel" class="view">
+  <div class="ctl">
+    <label>Nuit du <input type="date" id="date"></label>
+    <div class="chips" id="filtres">
+      <button data-f="neb">Nébuleuses</button><button data-f="gal">Galaxies</button><button data-f="amas">Amas</button><button data-f="tout">Tout</button>
+    </div>
+  </div>
+  <div class="fig" id="figCiel"><canvas id="ciel" aria-label="Carte de votre fenêtre de ciel"></canvas></div>
+  <div class="temps">
+    <input type="range" id="heure" min="0" max="0" value="0" aria-label="Heure affichée">
+    <output id="heureTxt"></output>
+    <button id="maint">Maintenant</button>
+  </div>
+  <p class="legende">Bleu : ciel dégagé depuis votre balcon. <i style="background:var(--acc)"></i>dans votre fenêtre à cette heure <i style="background:#8a93a8"></i>caché. Touchez un objet de la liste pour voir sa trajectoire.</p>
+  <h2 id="compte"></h2>
+  <div class="echelle" id="echelle"></div>
+  <ul id="liste" class="liste"></ul>
+</section>
+
+<section id="v-releve" class="view" hidden>
+  <p class="aide">Posez-vous là où sera le Seestar, à sa hauteur. Choisissez le bord à relever, visez-le avec la croix, puis maintenez le bouton en balayant lentement tout le long du bord.</p>
+  <div class="viseur"><video id="video" autoplay playsinline muted></video><div class="croix"></div><div id="lecture" class="lecture">Capteurs arrêtés</div></div>
+  <div class="row"><button id="demarrer" class="pri">Démarrer boussole et caméra</button></div>
+  <div class="seg" id="modes"><button data-m="lo" class="on">Bord bas</button><button data-m="hi">Plafond</button><button data-m="del">Gomme</button></div>
+  <button id="tracer" class="hold">Maintenir pour tracer</button>
+  <div class="row"><button id="annuler">Annuler</button><button id="effacer">Tout effacer</button></div>
+
+  <h2>Votre fenêtre de ciel</h2>
+  <p class="aide">Le bord bas (immeubles, rambarde) définit les directions ouvertes. Le plafond (balcon du dessus) est facultatif. Vous pouvez aussi dessiner au doigt ici, avec le mode choisi.</p>
+  <div class="fig petit"><canvas id="editeur" aria-label="Éditeur de la fenêtre de ciel"></canvas></div>
+  <details>
+    <summary>Saisie par valeurs</summary>
+    <div class="row">
+      <label>De <input id="qa1" type="number" inputmode="numeric" value="90" min="0" max="359">°</label>
+      <label>à <input id="qa2" type="number" inputmode="numeric" value="270" min="0" max="359">°</label>
+    </div>
+    <div class="row">
+      <label>bas <input id="qlo" type="number" inputmode="numeric" value="15" min="0" max="90">°</label>
+      <label>plafond <input id="qhi" type="number" inputmode="numeric" placeholder="aucun" min="0" max="90">°</label>
+      <button id="qok">Appliquer</button>
+    </div>
+    <p class="aide">Azimuts dans le sens horaire depuis le nord : 90 = est, 180 = sud, 270 = ouest.</p>
+  </details>
+
+  <h2>Calibrer la boussole</h2>
+  <p class="aide">Le métal et le béton du balcon peuvent dévier la boussole de plusieurs degrés. Visez un astre avec la croix, puis appuyez sur Caler.</p>
+  <div class="row"><select id="astre" aria-label="Astre visé"></select><button id="caler">Caler</button><button id="raz">Remettre à zéro</button></div>
+  <p id="decalage" class="aide"></p>
+</section>
+
+<section id="v-reglages" class="view" hidden>
+  <h2>Position</h2>
+  <div class="row">
+    <label class="champ"><span>Latitude</span><input id="lat" type="number" step="0.0001" inputmode="decimal"></label>
+    <label class="champ"><span>Longitude (est positive)</span><input id="lon" type="number" step="0.0001" inputmode="decimal"></label>
+  </div>
+  <div class="row"><button id="gps">Utiliser le GPS</button></div>
+  <h2>Observation</h2>
+  <label class="champ"><span>Hauteur minimale de l'objet (en dessous, turbulence et pollution lumineuse)</span><span><input id="minAlt" type="number" min="0" max="60" inputmode="numeric"> °</span></label>
+  <label class="champ"><span>La nuit commence quand le Soleil passe sous</span>
+    <select id="twi"><option value="-6">-6° (crépuscule civil)</option><option value="-12">-12° (crépuscule nautique)</option><option value="-18">-18° (nuit astronomique)</option></select></label>
+  <div class="row"><label><input type="checkbox" id="rouge"> Mode nuit rouge (préserve la vision nocturne)</label></div>
+  <h2>Sauvegarde</h2>
+  <p class="aide">Copiez ce texte pour garder votre relevé, ou collez-en un pour le restaurer.</p>
+  <textarea id="json" spellcheck="false" aria-label="Sauvegarde"></textarea>
+  <div class="row"><button id="copier">Copier</button><button id="telecharger">Télécharger</button><button id="importer">Importer le texte</button><label><input type="file" id="fichier" accept=".json,application/json" style="min-height:0;border:0;padding:0"></label></div>
+</section>
+</main>
+
+<nav class="tabs"><button data-v="ciel" class="on">Ce soir</button><button data-v="releve">Relevé</button><button data-v="reglages">Réglages</button></nav>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+{
+const D=Math.PI/180;
+const $=s=>document.querySelector(s);
+const sin=x=>Math.sin(x*D),cos=x=>Math.cos(x*D),tan=x=>Math.tan(x*D);
+const asin=x=>Math.asin(Math.max(-1,Math.min(1,x)))/D,acos=x=>Math.acos(Math.max(-1,Math.min(1,x)))/D,atan2=(y,x)=>Math.atan2(y,x)/D;
+const n360=x=>((x%360)+360)%360,n180=x=>n360(x+180)-180;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const TYPES={EN:'Nébuleuse en émission',RN:'Nébuleuse par réflexion',DN:'Nébuleuse obscure',SNR:'Rémanent de supernova',PN:'Nébuleuse planétaire',GX:'Galaxie',OC:'Amas ouvert',GC:'Amas globulaire',MW:'Nuage d\'étoiles'};
+const GROUPS={neb:['EN','RN','DN','SNR','PN'],gal:['GX'],amas:['OC','GC','MW'],tout:null};
+
+// id|nom|type|AD J2000 (h min)|Déc J2000 (° ')|magnitude
+const RAW=`M 1|Nébuleuse du Crabe|SNR|05 34.5|+22 01|8.4
+M 2||GC|21 33.5|-00 49|6.5
+M 3||GC|13 42.2|+28 23|6.2
+M 4||GC|16 23.6|-26 32|5.6
+M 5||GC|15 18.6|+02 05|5.6
+M 6|Amas du Papillon|OC|17 40.1|-32 13|4.2
+M 7|Amas de Ptolémée|OC|17 53.9|-34 49|3.3
+M 8|Nébuleuse de la Lagune|EN|18 03.8|-24 23|6.0
+M 9||GC|17 19.2|-18 31|7.7
+M 10||GC|16 57.1|-04 06|6.6
+M 11|Amas du Canard sauvage|OC|18 51.1|-06 16|5.8
+M 12||GC|16 47.2|-01 57|6.7
+M 13|Grand amas d'Hercule|GC|16 41.7|+36 28|5.8
+M 14||GC|17 37.6|-03 15|7.6
+M 15||GC|21 30.0|+12 10|6.2
+M 16|Nébuleuse de l'Aigle|EN|18 18.8|-13 47|6.0
+M 17|Nébuleuse Oméga|EN|18 20.8|-16 11|6.0
+M 18||OC|18 19.9|-17 08|7.5
+M 19||GC|17 02.6|-26 16|6.8
+M 20|Nébuleuse Trifide|EN|18 02.6|-23 02|6.3
+M 21||OC|18 04.6|-22 30|6.5
+M 22||GC|18 36.4|-23 54|5.1
+M 23||OC|17 56.8|-19 01|6.9
+M 24|Nuage stellaire du Sagittaire|MW|18 16.9|-18 29|4.6
+M 25||OC|18 31.6|-19 15|4.6
+M 26||OC|18 45.2|-09 24|8.0
+M 27|Nébuleuse de l'Haltère|PN|19 59.6|+22 43|7.4
+M 28||GC|18 24.5|-24 52|6.8
+M 29||OC|20 23.9|+38 32|7.1
+M 30||GC|21 40.4|-23 11|7.2
+M 31|Galaxie d'Andromède|GX|00 42.7|+41 16|3.4
+M 32||GX|00 42.7|+40 52|8.1
+M 33|Galaxie du Triangle|GX|01 33.9|+30 39|5.7
+M 34||OC|02 42.0|+42 47|5.5
+M 35||OC|06 08.9|+24 20|5.3
+M 36||OC|05 36.1|+34 08|6.3
+M 37||OC|05 52.4|+32 33|6.2
+M 38||OC|05 28.7|+35 50|7.4
+M 39||OC|21 32.2|+48 26|4.6
+M 41||OC|06 46.0|-20 44|4.6
+M 42|Grande nébuleuse d'Orion|EN|05 35.4|-05 27|4.0
+M 43|Nébuleuse de De Mairan|EN|05 35.6|-05 16|9.0
+M 44|Amas de la Crèche|OC|08 40.1|+19 59|3.7
+M 45|Les Pléiades|OC|03 47.0|+24 07|1.6
+M 46||OC|07 41.8|-14 49|6.1
+M 47||OC|07 36.6|-14 30|4.4
+M 48||OC|08 13.8|-05 48|5.8
+M 49||GX|12 29.8|+08 00|8.4
+M 50||OC|07 03.2|-08 20|5.9
+M 51|Galaxie du Tourbillon|GX|13 29.9|+47 12|8.4
+M 52||OC|23 24.2|+61 35|7.3
+M 53||GC|13 12.9|+18 10|7.6
+M 54||GC|18 55.1|-30 29|7.6
+M 55||GC|19 40.0|-30 58|6.3
+M 56||GC|19 16.6|+30 11|8.3
+M 57|Nébuleuse de l'Anneau|PN|18 53.6|+33 02|8.8
+M 58||GX|12 37.7|+11 49|9.7
+M 59||GX|12 42.0|+11 39|9.6
+M 60||GX|12 43.7|+11 33|8.8
+M 61||GX|12 21.9|+04 28|9.7
+M 62||GC|17 01.2|-30 07|6.5
+M 63|Galaxie du Tournesol|GX|13 15.8|+42 02|8.6
+M 64|Galaxie de l'Œil noir|GX|12 56.7|+21 41|8.5
+M 65|Triplet du Lion|GX|11 18.9|+13 05|9.3
+M 66|Triplet du Lion|GX|11 20.2|+12 59|8.9
+M 67||OC|08 51.4|+11 49|6.1
+M 68||GC|12 39.5|-26 45|7.8
+M 69||GC|18 31.4|-32 21|7.6
+M 70||GC|18 43.2|-32 18|7.9
+M 71||GC|19 53.8|+18 47|8.2
+M 72||GC|20 53.5|-12 32|9.3
+M 74|Galaxie fantôme|GX|01 36.7|+15 47|9.4
+M 75||GC|20 06.1|-21 55|8.5
+M 76|Petite Haltère|PN|01 42.4|+51 34|10.1
+M 77||GX|02 42.7|-00 01|8.9
+M 78|Nébuleuse par réflexion d'Orion|RN|05 46.7|+00 03|8.3
+M 79||GC|05 24.5|-24 33|7.7
+M 80||GC|16 17.0|-22 59|7.3
+M 81|Galaxie de Bode|GX|09 55.6|+69 04|6.9
+M 82|Galaxie du Cigare|GX|09 55.8|+69 41|8.4
+M 83|Moulinet austral|GX|13 37.0|-29 52|7.5
+M 84||GX|12 25.1|+12 53|9.1
+M 85||GX|12 25.4|+18 11|9.1
+M 86||GX|12 26.2|+12 57|8.9
+M 87||GX|12 30.8|+12 23|8.6
+M 88||GX|12 32.0|+14 25|9.6
+M 89||GX|12 35.7|+12 33|9.8
+M 90||GX|12 36.8|+13 10|9.5
+M 91||GX|12 35.4|+14 30|10.2
+M 92||GC|17 17.1|+43 08|6.4
+M 93||OC|07 44.6|-23 52|6.0
+M 94||GX|12 50.9|+41 07|8.2
+M 95||GX|10 44.0|+11 42|9.7
+M 96||GX|10 46.8|+11 49|9.2
+M 97|Nébuleuse du Hibou|PN|11 14.8|+55 01|9.9
+M 98||GX|12 13.8|+14 54|10.1
+M 99||GX|12 18.8|+14 25|9.9
+M 100||GX|12 22.9|+15 49|9.3
+M 101|Galaxie du Moulinet|GX|14 03.2|+54 21|7.9
+M 102|Galaxie du Fuseau|GX|15 06.5|+55 46|9.9
+M 103||OC|01 33.2|+60 42|7.4
+M 104|Galaxie du Sombrero|GX|12 40.0|-11 37|8.0
+M 105||GX|10 47.8|+12 35|9.3
+M 106||GX|12 19.0|+47 18|8.4
+M 107||GC|16 32.5|-13 03|7.9
+M 108||GX|11 11.5|+55 40|10.0
+M 109||GX|11 57.6|+53 23|9.8
+M 110||GX|00 40.4|+41 41|8.5
+NGC 7000|Nébuleuse North America|EN|20 59.3|+44 31|-
+IC 5070|Nébuleuse du Pélican|EN|20 50.8|+44 21|-
+NGC 6960|Dentelles du Cygne (ouest)|SNR|20 45.7|+30 43|-
+NGC 6992|Dentelles du Cygne (est)|SNR|20 56.4|+31 43|-
+NGC 6888|Nébuleuse du Croissant|EN|20 12.0|+38 21|-
+IC 1318|Nébuleuse de Sadr|EN|20 22.2|+40 15|-
+Sh2-101|Nébuleuse de la Tulipe|EN|20 00.5|+35 17|-
+IC 1396|Trompe d'éléphant|EN|21 39.1|+57 30|-
+IC 5146|Nébuleuse du Cocon|EN|21 53.5|+47 16|-
+NGC 7023|Nébuleuse de l'Iris|RN|21 01.6|+68 10|-
+NGC 7129||RN|21 42.8|+66 06|-
+NGC 7635|Nébuleuse de la Bulle|EN|23 20.7|+61 12|-
+NGC 7380|Nébuleuse du Sorcier|EN|22 47.0|+58 06|-
+Sh2-155|Nébuleuse de la Caverne|EN|22 56.8|+62 37|-
+NGC 281|Nébuleuse Pacman|EN|00 52.8|+56 37|-
+IC 63|Fantôme de Cassiopée|EN|00 59.5|+60 55|-
+IC 1805|Nébuleuse du Cœur|EN|02 33.4|+61 27|-
+IC 1848|Nébuleuse de l'Âme|EN|02 51.2|+60 26|-
+NGC 1333||RN|03 29.2|+31 25|-
+NGC 1491||EN|04 03.2|+51 19|-
+NGC 1499|Nébuleuse California|EN|04 03.4|+36 25|-
+IC 405|Étoile flamboyante|EN|05 16.2|+34 16|-
+IC 410|Nébuleuse des Têtards|EN|05 22.6|+33 31|-
+NGC 1977|Nébuleuse de l'Homme qui court|RN|05 35.3|-04 50|-
+IC 434|Nébuleuse de la Tête de cheval|DN|05 40.9|-02 28|-
+NGC 2024|Nébuleuse de la Flamme|EN|05 41.9|-01 51|-
+NGC 2174|Tête de singe|EN|06 09.7|+20 30|-
+IC 443|Nébuleuse de la Méduse|SNR|06 17.0|+22 31|-
+NGC 2237|Nébuleuse de la Rosette|EN|06 32.3|+05 03|-
+NGC 2264|Nébuleuse du Cône|EN|06 41.1|+09 53|-
+IC 2177|Nébuleuse de la Mouette|EN|07 04.4|-10 27|-
+NGC 2359|Casque de Thor|EN|07 18.6|-13 13|-
+NGC 2392|Nébuleuse de l'Esquimau|PN|07 29.2|+20 55|9.1
+NGC 6543|Nébuleuse de l'Œil de chat|PN|17 58.6|+66 38|8.1
+NGC 6826|Nébuleuse clignotante|PN|19 44.8|+50 31|8.8
+NGC 7293|Nébuleuse de l'Hélice|PN|22 29.6|-20 50|7.6
+NGC 7662|Boule de neige bleue|PN|23 25.9|+42 33|8.3
+NGC 6334|Patte de chat|EN|17 20.5|-35 51|-
+NGC 869|Double amas de Persée|OC|02 20.5|+57 08|4.3
+NGC 253|Galaxie du Sculpteur|GX|00 47.6|-25 17|7.1
+NGC 891||GX|02 22.6|+42 21|9.9
+NGC 2403||GX|07 36.9|+65 36|8.4
+NGC 3628|Galaxie du Hamburger|GX|11 20.3|+13 35|9.5
+NGC 4565|Galaxie de l'Aiguille|GX|12 36.3|+25 59|9.6
+NGC 4631|Galaxie de la Baleine|GX|12 42.1|+32 32|9.2
+NGC 6946|Galaxie des Feux d'artifice|GX|20 34.9|+60 09|8.8
+NGC 7331||GX|22 37.1|+34 25|9.5`;
+const CAT=RAW.split('\n').map(l=>{const [id,name,type,ra,dec,mag]=l.split('|');const [rh,rm]=ra.split(' ').map(Number);const sg=dec[0]==='-'?-1:1;const [dd,dm]=dec.slice(1).split(' ').map(Number);return {id,name,type,ra:(rh+rm/60)*15,dec:sg*(dd+dm/60),mag:mag==='-'?99:+mag}});
+const STARS=[['Sirius',6.7525,-16.716],['Véga',18.6156,38.7836],['Arcturus',14.2610,19.1825],['Capella',5.2782,45.998],['Rigel',5.2423,-8.2017],['Bételgeuse',5.9195,7.4069],['Altaïr',19.8464,8.8683],['Deneb',20.6905,45.2803],['Aldébaran',4.5987,16.5093],['Polaire',2.5303,89.2641],['Procyon',7.6550,5.225],['Spica',13.4199,-11.1614],['Antarès',16.4901,-26.432],['Régulus',10.1395,11.9672],['Pollux',7.7553,28.0262],['Fomalhaut',22.9608,-29.6222]];
+
+// ---------- astronomie ----------
+const JD=t=>t/864e5+2440587.5;
+const gmst=jd=>{const d=jd-2451545,T=d/36525;return n360(280.46061837+360.98564736629*d+0.000387933*T*T)};
+function precess(ra,dec,jd){const T=(jd-2451545)/36525,z0=(2306.2181*T+0.30188*T*T)/3600,z=(2306.2181*T+1.09468*T*T)/3600,th=(2004.3109*T-0.42665*T*T)/3600;
+  const A=cos(dec)*sin(ra+z0),B=cos(th)*cos(dec)*cos(ra+z0)-sin(th)*sin(dec),C=sin(th)*cos(dec)*cos(ra+z0)+cos(th)*sin(dec);return [n360(atan2(A,B)+z),asin(C)]}
+function altaz(ra,dec,g,lat,lon){const H=g+lon-ra;return [n360(atan2(-cos(dec)*sin(H),sin(dec)*cos(lat)-cos(dec)*cos(H)*sin(lat))),asin(sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(H))]}
+function sun(jd){const n=jd-2451545,L=280.460+0.9856474*n,g=357.528+0.9856003*n,lam=L+1.915*sin(g)+0.020*sin(2*g),e=23.439-4e-7*n;return {ra:n360(atan2(cos(e)*sin(lam),cos(lam))),dec:asin(sin(e)*sin(lam)),lam}}
+function moon(jd){const d=jd-2451545,L=218.316+13.176396*d,M=134.963+13.064993*d,F=93.272+13.229350*d,Dm=297.850+12.190749*d,Ms=357.529+0.98560028*d;
+  const lam=L+6.289*sin(M)+1.274*sin(2*Dm-M)+0.658*sin(2*Dm)+0.214*sin(2*M)-0.186*sin(Ms)-0.114*sin(2*F);
+  const b=5.128*sin(F)+0.281*sin(M+F)+0.278*sin(M-F)+0.173*sin(2*Dm-F),e=23.439;
+  const psi=acos(cos(b)*cos(lam-sun(jd).lam));
+  return {ra:n360(atan2(sin(lam)*cos(e)-tan(b)*sin(e),cos(lam))),dec:asin(sin(b)*cos(e)+cos(b)*sin(e)*sin(lam)),illum:(1-cos(psi))/2}}
+const sep=(r1,d1,r2,d2)=>acos(sin(d1)*sin(d2)+cos(d1)*cos(d2)*cos(r1-r2));
+function moonHere(t){const j=JD(t),m=moon(j);let [az,alt]=altaz(m.ra,m.dec,gmst(j),S.lat,S.lon);alt-=0.95*cos(alt);return {az,alt,ra:m.ra,dec:m.dec,illum:m.illum}}
+const dir=az=>['N','NE','E','SE','S','SO','O','NO'][Math.round(n360(az)/45)%8];
+const fmt=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const dur=m=>m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${m} min`;
+const STEP=5*60e3;
+
+// ---------- état ----------
+const KEY='cielBalcon.v1';
+const S={lat:null,lon:null,minAlt:15,twi:-12,rouge:false,azOff:0,altOff:0,filtre:'neb',lo:Array(360).fill(null),hi:Array(360).fill(null)};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in S)if(k in o)S[k]=o[k]}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let maskOn=S.lo.some(v=>v!=null);
+function visible(az,alt){if(alt<S.minAlt)return false;if(!maskOn)return true;const b=Math.round(n360(az))%360,lo=S.lo[b];if(lo==null)return false;return alt>=lo&&alt<=(S.hi[b]??90)}
+function center(){if(!maskOn)return S.lat!=null&&S.lat<0?0:180;let x=0,y=0;S.lo.forEach((v,b)=>{if(v!=null){x+=sin(b);y+=cos(b)}});return n360(atan2(x,y))}
+
+const toast=$('#toast');let tt;
+function msg(t){toast.textContent=t;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),3200)}
+
+// ---------- calcul de la nuit ----------
+let N=null,sel=null;
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function evening(){const v=$('#date').value;if(v){const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d,12)}const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12);if(n.getHours()<12)t.setDate(t.getDate()-1);return t}
+function compute(){
+  if(S.lat==null||S.lon==null){N=null;render();return}
+  const t0=evening().getTime(),times=[];
+  for(let k=0;k<=288;k++){const t=t0+k*STEP,j=JD(t),s=sun(j),a=altaz(s.ra,s.dec,gmst(j),S.lat,S.lon)[1];if(a<S.twi)times.push(t);else if(times.length)break}
+  if(!times.length){N={times,objs:[],moon:[]};render();return}
+  const jm=JD(times[times.length>>1]),gs=times.map(t=>gmst(JD(t))),mo=times.map(moonHere),n=times.length;
+  const objs=CAT.map(o=>{const [ra,dec]=precess(o.ra,o.dec,jm),vis=new Uint8Array(n),alt=new Float32Array(n),az=new Float32Array(n);let mins=0,first=-1,last=-1,best=-1;
+    for(let k=0;k<n;k++){const [a,h]=altaz(ra,dec,gs[k],S.lat,S.lon);az[k]=a;alt[k]=h;if(visible(a,h)){vis[k]=1;mins+=5;if(first<0)first=k;last=k;if(best<0||h>alt[best])best=k}}
+    const m=best>=0?mo[best]:null;return {o,ra,dec,vis,alt,az,mins,first,last,best,msep:m&&m.alt>0?sep(ra,dec,m.ra,m.dec):null,millum:m?m.illum:0}});
+  N={times,objs,moon:mo};
+  const sl=$('#heure');sl.max=n-1;sl.value=nowIndex()??Math.min(+sl.value,n-1);
+  render();
+}
+function nowIndex(){if(!N||!N.times.length)return null;const t=Date.now(),T=N.times;if(t<T[0]||t>T[T.length-1]+STEP)return null;return Math.min(T.length-1,Math.floor((t-T[0])/STEP))}
+
+function render(){
+  const r=$('#resume'),L=$('#liste'),E=$('#echelle');
+  if(!N){r.textContent='Indiquez votre position dans Réglages pour calculer la nuit.';L.innerHTML='';E.innerHTML='';$('#compte').textContent='';drawSky();return}
+  const T=N.times,ev=evening().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  if(!T.length){r.textContent=`Nuit du ${ev} : le Soleil ne descend pas sous ${S.twi}°. Changez le seuil dans Réglages.`;L.innerHTML='';E.innerHTML='';$('#compte').textContent='';drawSky();return}
+  const up=N.moon.map(m=>m.alt>0),iu=up.indexOf(true),il=up.lastIndexOf(true),ill=Math.round(N.moon[T.length>>1].illum*100);
+  const lune=iu<0?`Lune (${ill} %) couchée toute la nuit`:iu===0&&il===T.length-1?`Lune à ${ill} %, levée toute la nuit`:`Lune à ${ill} %, au-dessus de l'horizon de ${fmt(T[iu])} à ${fmt(T[il]+STEP)}`;
+  r.innerHTML=`Nuit du ${esc(ev)} : sombre de <b>${fmt(T[0])}</b> à <b>${fmt(T[T.length-1]+STEP)}</b>. ${esc(lune)}.${maskOn?'':' Aucun relevé de balcon : ciel entier supposé.'}`;
+  const n=T.length,g=GROUPS[S.filtre];
+  let h='';const h0=new Date(T[0]);h0.setMinutes(0,0,0);for(let t=h0.getTime()+36e5;t<T[0]+n*STEP;t+=36e5*(n>150?2:1)){h+=`<span style="left:${(t-T[0])/(n*STEP)*100}%">${new Date(t).getHours()} h</span>`}
+  E.innerHTML=h;
+  const list=N.objs.map((x,i)=>[x,i]).filter(([x])=>x.mins>0&&(!g||g.includes(x.o.type))).sort((a,b)=>b[0].mins-a[0].mins||a[0].o.mag-b[0].o.mag);
+  $('#compte').textContent=list.length?`${list.length} objet${list.length>1?'s':''} dans votre fenêtre cette nuit`:'Aucun objet de cette catégorie ne passe dans votre fenêtre cette nuit.';
+  const ni=nowIndex();
+  L.innerHTML=list.map(([x,i])=>{
+    let seg='',a=-1;for(let k=0;k<=n;k++){if(k<n&&x.vis[k]){if(a<0)a=k}else if(a>=0){seg+=`<i style="left:${a/n*100}%;width:${(k-a)/n*100}%"></i>`;a=-1}}
+    if(ni!=null)seg+=`<u style="left:${ni/n*100}%"></u>`;
+    const o=x.o,b=x.best;
+    const lune=x.msep!=null&&x.millum>.25?` · Lune à ${Math.round(x.msep)}°`:'';
+    return `<li data-i="${i}"${i===sel?' class="sel"':''}><div class="l1"><b>${esc(o.id)}</b>${o.name?`<span>${esc(o.name)}</span>`:''}<em>${esc(TYPES[o.type])}${o.mag<99?` · mag ${o.mag}`:''}</em></div>`+
+      `<div class="l2"><strong>${dur(x.mins)}</strong> · de ${fmt(N.times[x.first])} à ${fmt(N.times[x.last]+STEP)} · au mieux ${Math.round(x.alt[b])}° vers ${dir(x.az[b])} à ${fmt(N.times[b])}${lune}</div><div class="barre">${seg}</div></li>`}).join('');
+  drawSky();
+}
+
+// ---------- graphique azimut / hauteur ----------
+function chart(cv,extra){
+  const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  const dp=window.devicePixelRatio||1;if(cv.width!==Math.round(W*dp)||cv.height!==Math.round(H*dp)){cv.width=Math.round(W*dp);cv.height=Math.round(H*dp)}
+  const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,W,H);
+  const pl=34,pr=10,pt=10,pb=26,pw=W-pl-pr,ph=H-pt-pb,ctr=cv._ctr??center();
+  const X=az=>pl+n360(az-ctr+180)/360*pw,Y=al=>pt+(1-al/90)*ph;
+  const g={pw,X,Y,inv:(x,y)=>[n360(ctr-180+(x-pl)/pw*360),Math.max(0,Math.min(90,(1-(y-pt)/ph)*90))]};cv._geo=g;
+  c.save();c.beginPath();c.rect(pl,pt,pw,ph);c.clip();
+  c.fillStyle='#0d1426';c.fillRect(pl,pt,pw,ph);
+  const gr=c.createLinearGradient(0,pt,0,pt+ph);gr.addColorStop(0,'#1c3862');gr.addColorStop(1,'#3d78b8');c.fillStyle=gr;
+  const cw=pw/360;
+  for(let b=0;b<360;b++){const lo=maskOn?S.lo[b]:0;if(lo==null)continue;const hi=maskOn?(S.hi[b]??90):90;if(hi<=lo)continue;let x=X(b)-cw/2;c.fillRect(x,Y(hi),cw+.7,Y(lo)-Y(hi));if(x<pl)c.fillRect(x+pw,Y(hi),cw+.7,Y(lo)-Y(hi))}
+  c.fillStyle='rgba(10,16,32,.6)';c.fillRect(pl,Y(S.minAlt),pw,Y(0)-Y(S.minAlt));
+  c.strokeStyle='rgba(235,232,225,.12)';c.lineWidth=1;c.beginPath();for(const a of [30,60]){c.moveTo(pl,Y(a)+.5);c.lineTo(pl+pw,Y(a)+.5)}for(let a=0;a<360;a+=45){const x=Math.round(X(a))+.5;c.moveTo(x,pt);c.lineTo(x,pt+ph)}c.stroke();
+  c.setLineDash([4,4]);c.strokeStyle='rgba(255,122,102,.5)';c.beginPath();c.moveTo(pl,Y(S.minAlt)+.5);c.lineTo(pl+pw,Y(S.minAlt)+.5);c.stroke();c.setLineDash([]);
+  extra&&extra(c,g);
+  c.restore();
+  c.fillStyle='#a3abbf';c.font='12px "Instrument Sans",system-ui';c.textAlign='right';c.textBaseline='middle';
+  for(const a of [0,30,60,90])c.fillText(a+'°',pl-5,Math.min(Math.max(Y(a),pt+6),pt+ph-6));
+  c.textAlign='center';c.textBaseline='top';const lab=['N','NE','E','SE','S','SO','O','NO'];
+  for(let a=0;a<360;a+=45){if(pw<300&&a%90)continue;c.fillText(lab[a/45],X(a),pt+ph+6)}
+}
+function dot(c,x,y,r){c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function track(c,g,x){c.beginPath();let px=null;for(let i=0;i<x.alt.length;i++){if(x.alt[i]<0){px=null;continue}const X=g.X(x.az[i]),Y=g.Y(x.alt[i]);if(px==null||Math.abs(X-px)>g.pw/2)c.moveTo(X,Y);else c.lineTo(X,Y);px=X}c.stroke()}
+function drawSky(){
+  const k=+$('#heure').value;
+  $('#heureTxt').textContent=N&&N.times.length?fmt(N.times[k]):'';
+  chart($('#ciel'),(c,g)=>{
+    if(!N||!N.times.length)return;
+    const grp=GROUPS[S.filtre],m=N.moon[k];
+    if(m.alt>0){c.fillStyle='#f3eee0';dot(c,g.X(m.az),g.Y(m.alt),7);c.font='12px "Instrument Sans",system-ui';c.textBaseline='middle';c.fillText('Lune',g.X(m.az)+10,g.Y(m.alt))}
+    if(sel!=null){c.strokeStyle='rgba(255,122,102,.85)';c.lineWidth=2;track(c,g,N.objs[sel])}
+    const placed=[];c.font='600 11px "Instrument Sans",system-ui';c.textBaseline='middle';
+    const lbl=(t,x,y)=>{if(placed.some(p=>Math.abs(p[0]-x)<34&&Math.abs(p[1]-y)<13))return;placed.push([x,y]);c.fillStyle='#ebe8e1';c.fillText(t,x+6,y)};
+    const order=N.objs.map((x,i)=>i).filter(i=>i!==sel);if(sel!=null)order.unshift(sel);
+    const hidden=[],shown=[];
+    for(const i of order){const x=N.objs[i],al=x.alt[k];if(al<0)continue;const inG=!grp||grp.includes(x.o.type);(x.vis[k]&&(inG||i===sel)?shown:hidden).push(i)}
+    c.fillStyle='rgba(160,170,195,.45)';for(const i of hidden){const x=N.objs[i];dot(c,g.X(x.az[k]),g.Y(x.alt[k]),2)}
+    c.fillStyle='#ff7a66';for(const i of shown){const x=N.objs[i];dot(c,g.X(x.az[k]),g.Y(x.alt[k]),4.5)}
+    for(const i of shown){const x=N.objs[i];lbl(x.o.id,g.X(x.az[k]),g.Y(x.alt[k]))}
+    if(sel!=null){const x=N.objs[sel];if(x.alt[k]>=0){c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(g.X(x.az[k]),g.Y(x.alt[k]),8,0,7);c.stroke()}}
+  });
+}
+function drawEd(){
+  chart($('#editeur'),(c,g)=>{
+    const line=(arr,col)=>{c.strokeStyle=col;c.lineWidth=2;c.beginPath();let on=false;const s=Math.round(n360(($('#editeur')._ctr??center())-180));
+      for(let i=0;i<=360;i++){const b=(s+i)%360,v=arr[b];if(v==null){on=false;continue}const X=g.X(b),Y=g.Y(v);if(!on||i===0)c.moveTo(X,Y);else c.lineTo(X,Y);on=true}c.stroke()};
+    line(S.lo,'#ffcf9e');line(S.hi,'#9fd4ff');
+    if(sens.cur){const [az,al]=sens.cur,X=g.X(az),Y=g.Y(Math.max(0,Math.min(90,al)));c.strokeStyle='#ff7a66';c.lineWidth=2;c.beginPath();c.arc(X,Y,7,0,7);c.moveTo(X-12,Y);c.lineTo(X+12,Y);c.moveTo(X,Y-12);c.lineTo(X,Y+12);c.stroke()}
+  });
+}
+
+// ---------- édition du masque ----------
+let mode='lo';const undo=[];
+const pushUndo=()=>{undo.push({lo:S.lo.slice(),hi:S.hi.slice()});if(undo.length>40)undo.shift()};
+function maskChanged(){maskOn=S.lo.some(v=>v!=null);save();compute();drawEd()}
+function setBin(b,v){b=((Math.round(b)%360)+360)%360;if(mode==='del'){S.lo[b]=null;S.hi[b]=null}else (mode==='lo'?S.lo:S.hi)[b]=Math.max(0,Math.min(90,v))}
+function applyTo(st,az,al){
+  if(st.last&&Math.abs(n180(az-st.last[0]))<30){const [a0,v0]=st.last,d=n180(az-a0),n=Math.max(1,Math.ceil(Math.abs(d)));for(let k=0;k<=n;k++)setBin(a0+d*k/n,v0+(al-v0)*k/n)}else setBin(az,al);
+  st.last=[az,al];maskOn=S.lo.some(v=>v!=null);
+}
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b))});
+const ed=$('#editeur'),edSt={last:null};let edDown=false;
+function edPt(e){const g=ed._geo;if(!g)return;const r=ed.getBoundingClientRect();const [az,al]=g.inv(e.clientX-r.left,e.clientY-r.top);applyTo(edSt,az,al);drawEd()}
+ed.addEventListener('pointerdown',e=>{ed.setPointerCapture(e.pointerId);edDown=true;pushUndo();ed._ctr=center();edSt.last=null;edPt(e)});
+ed.addEventListener('pointermove',e=>{if(edDown)edPt(e)});
+const edEnd=()=>{if(!edDown)return;edDown=false;ed._ctr=undefined;maskChanged()};
+ed.addEventListener('pointerup',edEnd);ed.addEventListener('pointercancel',edEnd);
+$('#annuler').onclick=()=>{const u=undo.pop();if(!u){msg('Rien à annuler');return}S.lo=u.lo;S.hi=u.hi;maskChanged()};
+$('#effacer').onclick=()=>{pushUndo();S.lo=Array(360).fill(null);S.hi=Array(360).fill(null);maskChanged();msg('Relevé effacé. Annuler le restaure.')};
+$('#qok').onclick=()=>{const a1=+$('#qa1').value,a2=+$('#qa2').value,lo=+$('#qlo').value,hv=$('#qhi').value;pushUndo();const d=n360(a2-a1);
+  for(let k=0;k<=d;k++){const b=n360(Math.round(a1+k));S.lo[b]=Math.max(0,Math.min(90,lo));S.hi[b]=hv===''?null:Math.max(0,Math.min(90,+hv))}maskChanged();msg(`Fenêtre appliquée de ${a1}° à ${a2}°`)};
+
+// ---------- capteurs ----------
+const sens={on:false,v:null,raw:null,cur:null,abs:false};let gotAbs=false,tracing=false,raf=0;const trSt={last:null};
+function onOri(e){
+  if(e.alpha==null)return;
+  if(e.type==='deviceorientationabsolute')gotAbs=true;else if(gotAbs)return;
+  const a=e.alpha,b=e.beta,g=e.gamma;
+  const v=[-cos(a)*sin(g)-sin(a)*sin(b)*cos(g),-sin(a)*sin(g)+cos(a)*sin(b)*cos(g),-cos(b)*cos(g)];
+  sens.v=sens.v?sens.v.map((x,i)=>x+(v[i]-x)*.25):v;
+  const [x,y,z]=sens.v,r=Math.hypot(x,y,z)||1;
+  sens.raw=[n360(atan2(x,y)),asin(z/r)];sens.abs=gotAbs||e.absolute===true;
+  sens.cur=[n360(sens.raw[0]+S.azOff),sens.raw[1]+S.altOff];
+  if(tracing)applyTo(trSt,sens.cur[0],sens.cur[1]);
+  if(!raf)raf=requestAnimationFrame(()=>{raf=0;readout();if(!$('#v-releve').hidden)drawEd()});
+}
+function readout(){
+  const L=$('#lecture');if(!sens.cur){L.textContent=sens.on?'En attente des capteurs...':'Capteurs arrêtés';return}
+  const [az,al]=sens.cur,b=Math.round(az)%360,lo=S.lo[b],hi=S.hi[b];
+  L.textContent=`Azimut ${Math.round(az)}° ${dir(az)} · hauteur ${Math.round(al)}°`+(lo!=null?` · bas ${Math.round(lo)}°`:'')+(hi!=null?` · plafond ${Math.round(hi)}°`:'')+(sens.abs?'':' · boussole relative, calibrez');
+}
+let stream=null;
+$('#demarrer').onclick=async()=>{
+  if(!sens.on){
+    try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission()}catch(e){}
+    window.addEventListener('deviceorientationabsolute',onOri);window.addEventListener('deviceorientation',onOri);sens.on=true;readout();
+    setTimeout(()=>{if(!sens.raw)msg('Aucune donnée de boussole. Il faut ouvrir la page en https sur le téléphone.')},2000);
+  }
+  if(!stream&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('#video').srcObject=stream}catch(e){msg('Caméra indisponible. La croix suffit pour viser.')}
+  }
+  $('#demarrer').textContent='Capteurs actifs';
+};
+const tr=$('#tracer');
+tr.addEventListener('contextmenu',e=>e.preventDefault());
+tr.addEventListener('pointerdown',e=>{e.preventDefault();if(!sens.cur){msg('Démarrez d\'abord la boussole.');return}tr.setPointerCapture(e.pointerId);tracing=true;pushUndo();trSt.last=null;applyTo(trSt,sens.cur[0],sens.cur[1]);tr.classList.add('on');tr.textContent='Tracé en cours...';try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}});
+const trEnd=()=>{if(!tracing)return;tracing=false;tr.classList.remove('on');tr.textContent='Maintenir pour tracer';maskChanged()};
+tr.addEventListener('pointerup',trEnd);tr.addEventListener('pointercancel',trEnd);
+
+// ---------- calibration ----------
+let cible=[];
+function fillAstres(){
+  if(S.lat==null){$('#astre').innerHTML='<option>Position inconnue</option>';cible=[];showOff();return}
+  const t=Date.now(),j=JD(t),g=gmst(j),m=moonHere(t);cible=[];
+  if(m.alt>0)cible.push({n:`Lune (${Math.round(m.illum*100)} %)`,f:()=>{const q=moonHere(Date.now());return [q.az,q.alt]}});
+  for(const [n,ra,dec] of STARS){const [r,d]=precess(ra*15,dec,j);if(altaz(r,d,g,S.lat,S.lon)[1]>3)cible.push({n,f:()=>{const jj=JD(Date.now());return altaz(r,d,gmst(jj),S.lat,S.lon)}})}
+  const cur=$('#astre').value;
+  $('#astre').innerHTML=cible.length?cible.map((c,i)=>`<option value="${i}">${esc(c.n)}</option>`).join(''):'<option>Aucun astre levé</option>';
+  if(cur&&+cur<cible.length)$('#astre').value=cur;showOff();
+}
+function showOff(){$('#decalage').textContent=`Correction actuelle : azimut ${S.azOff>=0?'+':''}${S.azOff.toFixed(1)}°, hauteur ${S.altOff>=0?'+':''}${S.altOff.toFixed(1)}°.`}
+$('#caler').onclick=()=>{const c=cible[+$('#astre').value];if(!c){msg('Choisissez un astre levé.');return}if(!sens.raw){msg('Démarrez d\'abord la boussole.');return}
+  const [az,al]=c.f();S.azOff=n180(az-sens.raw[0]);S.altOff=al-sens.raw[1];save();showOff();msg(`Calé sur ${c.n}`)};
+$('#raz').onclick=()=>{S.azOff=0;S.altOff=0;save();showOff()};
+
+// ---------- réglages ----------
+const syncInputs=()=>{$('#lat').value=S.lat??'';$('#lon').value=S.lon??'';$('#minAlt').value=S.minAlt;$('#twi').value=String(S.twi);$('#rouge').checked=!!S.rouge;document.documentElement.classList.toggle('rouge',!!S.rouge)};
+const num=v=>v===''||isNaN(+v)?null:+v;
+$('#lat').onchange=()=>{const v=num($('#lat').value);S.lat=v==null?null:Math.max(-90,Math.min(90,v));save();compute()};
+$('#lon').onchange=()=>{const v=num($('#lon').value);S.lon=v==null?null:n180(v);save();compute()};
+$('#minAlt').onchange=()=>{S.minAlt=Math.max(0,Math.min(60,num($('#minAlt').value)??15));save();compute();drawEd()};
+$('#twi').onchange=()=>{S.twi=+$('#twi').value;save();compute()};
+$('#rouge').onchange=()=>{S.rouge=$('#rouge').checked;save();syncInputs()};
+$('#gps').onclick=()=>{if(!navigator.geolocation){msg('GPS indisponible.');return}msg('Recherche de la position...');
+  navigator.geolocation.getCurrentPosition(p=>{S.lat=+p.coords.latitude.toFixed(4);S.lon=+p.coords.longitude.toFixed(4);save();syncInputs();compute();msg('Position enregistrée.')},e=>msg('Position refusée ou indisponible : '+e.message),{enableHighAccuracy:true,timeout:15000})};
+const r1=v=>v==null?null:Math.round(v*10)/10;
+const dump=()=>JSON.stringify({app:'ciel-balcon',v:1,lat:S.lat,lon:S.lon,minAlt:S.minAlt,twi:S.twi,azOff:r1(S.azOff),altOff:r1(S.altOff),lo:S.lo.map(r1),hi:S.hi.map(r1)});
+function load(txt){try{const o=JSON.parse(txt);if(!Array.isArray(o.lo)||o.lo.length!==360||!Array.isArray(o.hi)||o.hi.length!==360)throw new Error('format');
+  pushUndo();for(const k of ['lat','lon','minAlt','twi','azOff','altOff'])if(k in o)S[k]=o[k];S.lo=o.lo.map(v=>v==null?null:+v);S.hi=o.hi.map(v=>v==null?null:+v);syncInputs();maskChanged();msg('Relevé importé.')}catch(e){msg('Texte de sauvegarde invalide.')}}
+$('#copier').onclick=async()=>{const t=dump();$('#json').value=t;try{await navigator.clipboard.writeText(t);msg('Copié.')}catch(e){$('#json').select();msg('Sélectionné : copiez-le manuellement.')}};
+$('#telecharger').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='ciel-balcon.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+$('#importer').onclick=()=>load($('#json').value);
+$('#fichier').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(load)};
+
+// ---------- navigation ----------
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+b.dataset.v);
+  if(b.dataset.v==='releve'){fillAstres();drawEd();readout()}
+  if(b.dataset.v==='reglages')$('#json').value=dump();
+  if(b.dataset.v==='ciel')drawSky();
+  window.scrollTo(0,0);
+});
+const setFiltre=f=>{S.filtre=f;save();document.querySelectorAll('#filtres button').forEach(x=>x.classList.toggle('on',x.dataset.f===f))};
+document.querySelectorAll('#filtres button').forEach(b=>b.onclick=()=>{setFiltre(b.dataset.f);render()});
+$('#heure').oninput=drawSky;
+$('#maint').onclick=()=>{const i=nowIndex();if(i==null){msg('Il ne fait pas nuit en ce moment pour cette date.');return}$('#heure').value=i;drawSky()};
+$('#date').onchange=()=>{sel=null;compute()};
+$('#liste').onclick=e=>{const li=e.target.closest('li[data-i]');if(!li)return;const i=+li.dataset.i;sel=sel===i?null:i;
+  document.querySelectorAll('#liste li').forEach(x=>x.classList.toggle('sel',+x.dataset.i===sel));
+  if(sel!=null){$('#heure').value=N.objs[i].best;$('#figCiel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}drawSky()};
+const ro=new ResizeObserver(()=>{drawSky();drawEd()});ro.observe($('#ciel'));ro.observe($('#editeur'));
+setInterval(()=>{if(!$('#v-ciel').hidden)render();else if(!$('#v-releve').hidden)fillAstres()},60e3);
+
+if(!window.isSecureContext)$('#insecure').hidden=false;
+$('#date').value=ymd(evening());
+syncInputs();setFiltre(S.filtre);compute();
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
