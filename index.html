@@ -122,16 +122,20 @@ label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 
   <div class="etape" data-e="2" hidden>
     <p class="num">Étape 2 sur 4 · sur le balcon</p>
-    <h2>De quel côté voyez-vous le ciel ?</h2>
-    <p>Tenez le téléphone devant vous, l'écran face à vous, la caméra vers le milieu de votre vue. Appuyez :</p>
-    <button class="pri grand" id="wDir">Je vise le milieu de ma vue</button>
-    <p class="mesure" id="wDirTxt"></p>
-    <p>Puis touchez toutes les directions où vous voyez le ciel :</p>
-    <div class="rose" id="rose">
-      <button data-k="7">NO</button><button data-k="0">N</button><button data-k="1">NE</button>
-      <button data-k="6">O</button><span>vous</span><button data-k="2">E</button>
-      <button data-k="5">SO</button><button data-k="4">S</button><button data-k="3">SE</button>
+    <h2>Jusqu'où voyez-vous à gauche et à droite ?</h2>
+    <p>Tenez le téléphone devant vous, l'écran face à vous. Visez avec la croix le bord gauche de votre vue (mur, coin d'immeuble), appuyez, puis faites pareil à droite.</p>
+    <div class="row" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+      <button class="pri" id="wG" style="min-height:60px">Je vise le bord gauche</button>
+      <button class="pri" id="wD" style="min-height:60px">Je vise le bord droit</button>
     </div>
+    <p class="mesure" style="text-align:center;margin-bottom:0">Vue de dessus, devant vous en haut</p>
+    <svg id="cadran" class="schema" viewBox="0 0 200 200" style="max-width:260px;margin:8px auto" aria-label="Directions de ciel visibles"></svg>
+    <p class="mesure" id="wArcTxt"></p>
+    <div class="reglage"><span class="mesure">Gauche</span><output id="wGTxt"></output></div>
+    <input type="range" id="wGR" min="0" max="359" step="1" aria-label="Limite gauche">
+    <div class="reglage"><span class="mesure">Droite</span><output id="wDTxt"></output></div>
+    <input type="range" id="wDR" min="0" max="359" step="1" aria-label="Limite droite">
+    <p class="aide">Si la direction affichée semble fausse, faites un grand 8 avec le téléphone pour réveiller la boussole, puis visez à nouveau. Les curseurs permettent d'ajuster.</p>
   </div>
 
   <div class="etape" data-e="3" hidden>
@@ -592,6 +596,7 @@ function readout(){
   const L=$('#lecture'),W=$('#wLecture');
   if(!sens.cur){L.textContent=sens.on?'En attente des capteurs...':'Capteurs arrêtés';W.textContent=sens.on?'En attente des capteurs...':'Capteurs arrêtés';return}
   W.textContent=wStep===2?`Vous visez : ${dirLong(sens.cur[0])}`:`Hauteur visée : ${Math.round(sens.cur[1])}°`;
+  if(wStep===2)wArc();
   const [az,al]=sens.cur,b=Math.round(az)%360,lo=S.lo[b],hi=S.hi[b];
   L.textContent=`Azimut ${Math.round(az)}° ${dir(az)} · hauteur ${Math.round(al)}°`+(lo!=null?` · bas ${Math.round(lo)}°`:'')+(hi!=null?` · plafond ${Math.round(hi)}°`:'')+(sens.abs?'':' · boussole relative, calibrez');
 }
@@ -654,25 +659,40 @@ const W=S.wiz;
 function wShow(n){
   wStep=n;document.querySelectorAll('.etape').forEach(e=>e.hidden=+e.dataset.e!==n);
   $('#wVis').hidden=!(n===2||n===3||(n===4&&W.hi!=null));
-  const anchor={2:'#wDir',3:'#wLo',4:'#wHi'}[n];if(anchor)$(anchor).before($('#wVis'));
+  const anchor={2:$('#wG').parentElement,3:$('#wLo'),4:$('#wHi')}[n];if(anchor)anchor.before($('#wVis'));
   $('#wPrec').textContent=n===1?'Annuler':'Retour';$('#wSuiv').textContent=n===4?'Terminer':'Suivant';
   if(n===1){$('#wLat').value=S.lat??'';$('#wLon').value=S.lon??'';$('#wPos').textContent=S.lat!=null?`Position : ${S.lat.toFixed(2)}, ${S.lon.toFixed(2)}`:''}
-  if(n===2)wRose();
+  if(n===2)wArc();
   if(n===3){$('#wLoR').value=W.lo;$('#wLoTxt').textContent=W.lo+'°'}
   if(n===4){$('#wHiNon').classList.toggle('on',W.hi==null);$('#wHiOui').classList.toggle('on',W.hi!=null);$('#wHiBloc').hidden=W.hi==null;if(W.hi!=null){$('#wHiR').value=W.hi;$('#wHiTxt').textContent=W.hi+'°'}}
   readout();window.scrollTo(0,0);
 }
 function openWizard(){$('#app').hidden=true;$('#assistant').hidden=false;wShow(1)}
 function closeWizard(){$('#assistant').hidden=true;$('#app').hidden=false;wStep=0;render();drawEd()}
-function wRose(){document.querySelectorAll('#rose button').forEach(b=>b.classList.toggle('on',!!W.sec[+b.dataset.k]))}
-document.querySelectorAll('#rose button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;W.sec[k]=W.sec[k]?0:1;wRose()});
+if(W.left==null){W.left=135;W.right=225}
+const span=()=>n360(W.right-W.left)||360;
+function wArc(){
+  const sp=span(),rot=sp>=360?0:W.left+sp/2,R=78;
+  const P=(az,r)=>[(100+r*sin(az-rot)).toFixed(1),(100-r*cos(az-rot)).toFixed(1)];
+  let s=`<circle cx="100" cy="100" r="${R}" fill="#0d1426" stroke="#26324f"/>`;
+  s+=sp>=360?`<circle cx="100" cy="100" r="${R}" fill="#3d78b8"/>`:`<path d="M100 100 L${P(W.left,R)} A${R} ${R} 0 ${sp>180?1:0} 1 ${P(W.right,R)}Z" fill="#3d78b8"/>`;
+  [['N',0],['E',90],['S',180],['O',270]].forEach(([t,a])=>{const [x,y]=P(a,91);s+=`<text x="${x}" y="${y}" fill="#a3abbf" font-size="12" font-family="system-ui" text-anchor="middle" dominant-baseline="middle">${t}</text>`});
+  const [gx,gy]=P(W.left,R+2),[dx,dy]=P(W.right,R+2);
+  s+=`<circle cx="${gx}" cy="${gy}" r="5" fill="#ffcf9e"/><circle cx="${dx}" cy="${dy}" r="5" fill="#ffcf9e"/>`;
+  if(sens.cur){const [x,y]=P(sens.cur[0],R-6);s+=`<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="#ff7a66" stroke-width="3" stroke-linecap="round"/>`}
+  s+=`<circle cx="100" cy="100" r="4" fill="#ebe8e1"/><text x="100" y="116" fill="#ebe8e1" font-size="11" font-family="system-ui" text-anchor="middle">vous</text>`;
+  $('#cadran').innerHTML=s;
+  $('#wGR').value=W.left;$('#wDR').value=W.right;$('#wGTxt').textContent=Math.round(W.left)+'°';$('#wDTxt').textContent=Math.round(W.right)+'°';
+  $('#wArcTxt').textContent=`Ciel visible de ${dirLong(W.left)} à ${dirLong(W.right)}, soit ${Math.round(sp)}° de large.`;
+}
+const wAim=side=>{if(!sens.cur){msg('Boussole indisponible : réglez avec les curseurs.');return}W[side]=Math.round(n360(sens.cur[0]));wArc();try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}};
+$('#wG').onclick=()=>wAim('left');$('#wD').onclick=()=>wAim('right');
+$('#wGR').oninput=()=>{W.left=+$('#wGR').value;wArc()};$('#wDR').oninput=()=>{W.right=+$('#wDR').value;wArc()};
 const posSet=(la,lo)=>{S.lat=+la.toFixed(4);S.lon=+n180(lo).toFixed(4);save();syncInputs();$('#wPos').textContent=`Position : ${S.lat.toFixed(2)}, ${S.lon.toFixed(2)}`};
 $('#wGps').onclick=()=>{if(!navigator.geolocation){msg('GPS indisponible : entrez les coordonnées à la main.');return}$('#wPos').textContent='Recherche...';
   navigator.geolocation.getCurrentPosition(p=>posSet(p.coords.latitude,p.coords.longitude),e=>{$('#wPos').textContent='';msg('Position refusée ou indisponible. Entrez-la à la main.')},{enableHighAccuracy:true,timeout:15000})};
 const wManual=()=>{const a=num($('#wLat').value),b=num($('#wLon').value);if(a!=null&&b!=null&&Math.abs(a)<=90)posSet(a,b)};
 $('#wLat').onchange=wManual;$('#wLon').onchange=wManual;
-$('#wDir').onclick=()=>{if(!sens.cur){msg('Boussole indisponible : touchez les directions vous-même.');return}const k=Math.round(n360(sens.cur[0])/45)%8;
-  W.sec=[0,0,0,0,0,0,0,0];for(const d of [-1,0,1])W.sec[(k+d+8)%8]=1;wRose();$('#wDirTxt').textContent=`Milieu de votre vue : ${dirLong(sens.cur[0])}. Ajustez les directions si besoin.`};
 const clampI=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v)));
 $('#wLo').onclick=()=>{if(!sens.cur){msg('Capteurs indisponibles : réglez avec le curseur.');return}W.lo=clampI(sens.cur[1],0,60);$('#wLoR').value=W.lo;$('#wLoTxt').textContent=W.lo+'°';$('#wLoMes').textContent=`Mesuré : ${W.lo}°. Vous pouvez viser à nouveau ou ajuster.`};
 $('#wLoR').oninput=()=>{W.lo=+$('#wLoR').value;$('#wLoTxt').textContent=W.lo+'°'};
@@ -683,18 +703,17 @@ $('#wHiR').oninput=()=>{W.hi=+$('#wHiR').value;$('#wHiTxt').textContent=W.hi+'°
 $('#wPrec').onclick=()=>{if(wStep===1){if(S.done||S.lat!=null)closeWizard();else msg('Indiquez au moins votre position.')}else wShow(wStep-1)};
 $('#wSuiv').onclick=()=>{
   if(wStep===1){if(S.lat==null){msg('Indiquez votre position pour continuer.');return}startSensors();wShow(2);return}
-  if(wStep===2){if(!W.sec.some(Boolean)){msg('Touchez au moins une direction.');return}wShow(3);return}
+  if(wStep===2){if(span()<10){msg('Les bords gauche et droit sont trop proches : visez à nouveau.');return}wShow(3);return}
   if(wStep===3){wShow(4);return}
   if(W.hi!=null&&W.hi<=W.lo+5){msg('La limite haute doit être au-dessus de la limite basse.');return}
   pushUndo();S.lo=Array(360).fill(null);S.hi=Array(360).fill(null);
-  W.sec.forEach((on,k)=>{if(on)for(let d=-22;d<=22;d++){const b=n360(k*45+d);S.lo[b]=W.lo;S.hi[b]=W.hi}});
+  for(let d=0;d<span();d++){const b=n360(Math.round(W.left)+d);S.lo[b]=W.lo;S.hi[b]=W.hi}
   S.done=true;maskChanged();closeWizard();msg('Balcon enregistré.');
 };
 function resumeBalcon(){
   const el=$('#resumeBalcon');if(!maskOn){el.textContent='Balcon non configuré : le ciel entier est supposé visible.';return}
-  const open=W.sec.map((v,k)=>v?DIRL[k]:null).filter(Boolean);
-  const sameAsWiz=S.lo.every((v,b)=>{const k=Math.round(b/45)%8;return W.sec[k]?v===W.lo&&S.hi[b]===W.hi:v==null});
-  el.textContent=sameAsWiz?`Vous voyez le ciel vers : ${open.join(', ')}. Au-dessus de ${W.lo}°${W.hi!=null?`, jusqu'à ${W.hi}° (balcon du dessus)`:''}.`:'Fenêtre de ciel personnalisée (voir le graphique).';
+  const sp=span(),sameAsWiz=S.lo.every((v,b)=>n360(b-Math.round(W.left))<sp?v===W.lo&&S.hi[b]===W.hi:v==null);
+  el.textContent=sameAsWiz?`Vous voyez le ciel de ${dirLong(W.left)} à ${dirLong(W.right)}, au-dessus de ${W.lo}°${W.hi!=null?` et jusqu'à ${W.hi}° (balcon du dessus)`:''}.`:'Fenêtre de ciel personnalisée (voir le graphique).';
 }
 $('#refaire').onclick=openWizard;
 $('#lancer').onclick=openWizard;
