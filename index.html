@@ -52,7 +52,15 @@ input[type=range]{width:100%;min-height:44px;padding:0;border:0;background:none;
 .echelle{position:relative;height:18px;margin:6px 0 0;font-size:13px;color:var(--mute)}
 .echelle span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .liste{list-style:none;margin:0;padding:0}
-.liste li{padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.liste li{padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-items:start}
+.liste li>.corps{min-width:0}
+.vign{width:64px;height:64px;border-radius:8px;object-fit:cover;background:#1a2440;display:block}
+.vign.vide{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:11px;text-align:center}
+.detail{grid-column:1/-1;margin-top:8px;cursor:default}
+.detail img{width:100%;max-height:340px;object-fit:contain;background:#05080f;border-radius:10px;display:block}
+.credit{font-size:13px;color:var(--mute);margin:6px 0}
+.detail a{color:#9fd4ff}
+.detail .row a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#0e1528;text-decoration:none;color:var(--ink)}
 .liste li.sel{background:#16213b;border-radius:10px}
 .l1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .l1 b{font-size:17px}
@@ -191,7 +199,7 @@ label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
     <output id="heureTxt"></output>
     <button id="maint">Maintenant</button>
   </div>
-  <p class="legende">Bleu : ciel dégagé depuis votre balcon. <i style="background:var(--acc)"></i>dans votre fenêtre à cette heure <i style="background:#8a93a8"></i>caché. Touchez un objet de la liste pour voir sa trajectoire.</p>
+  <p class="legende">Bleu : ciel dégagé depuis votre balcon. <i style="background:var(--acc)"></i>dans votre fenêtre à cette heure <i style="background:#8a93a8"></i>caché. Touchez un objet de la liste pour voir sa photo et sa trajectoire.</p>
   <h2 id="compte"></h2>
   <div class="echelle" id="echelle"></div>
   <ul id="liste" class="liste"></ul>
@@ -479,6 +487,14 @@ function compute(){
 }
 function nowIndex(){if(!N||!N.times.length)return null;const t=Date.now(),T=N.times;if(t<T[0]||t>T[T.length-1]+STEP)return null;return Math.min(T.length-1,Math.floor((t-T[0])/STEP))}
 
+let PH={},PH_OK=false;
+fetch('photos.json').then(r=>r.ok?r.json():{}).then(j=>{PH=j||{};PH_OK=true;render()}).catch(()=>{});
+function detail(o){
+  const ph=PH[o.id],q=encodeURIComponent(`Seestar ${o.id}${o.name?' '+o.name:''}`);
+  const img=ph?`<img src="${esc(ph.img)}" alt="${esc(o.name||o.id)}" loading="lazy">`+
+    `<p class="credit">Photo de référence, souvent prise avec un instrument plus gros que le Seestar : chez vous, l'objet paraîtra en général plus petit et moins détaillé. Crédit : ${esc(ph.auteur||'auteur sur la page')}${ph.licence?`, ${esc(ph.licence)}`:''}, <a href="${esc(ph.file)}" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>`:'<p class="credit">Pas de photo disponible pour cet objet.</p>';
+  return `<div class="detail">${img}<div class="row"><a href="https://www.google.com/search?tbm=isch&amp;q=${q}" target="_blank" rel="noopener">Voir des photos prises au Seestar</a><button data-carte>Voir sur la carte</button></div></div>`;
+}
 function render(){
   const r=$('#resume'),L=$('#liste'),E=$('#echelle');
   $('#lancer').hidden=S.lat!=null&&(S.done||maskOn);
@@ -499,8 +515,10 @@ function render(){
     if(ni!=null)seg+=`<u style="left:${ni/n*100}%"></u>`;
     const o=x.o,b=x.best;
     const lune=x.msep!=null&&x.millum>.25?` · Lune à ${Math.round(x.msep)}°`:'';
-    return `<li data-i="${i}"${i===sel?' class="sel"':''}><div class="l1"><b>${esc(o.id)}</b>${o.name?`<span>${esc(o.name)}</span>`:''}<em>${esc(TYPES[o.type])}${o.mag<99?` · mag ${o.mag}`:''}</em></div>`+
-      `<div class="l2"><strong>${dur(x.mins)}</strong> · de ${fmt(N.times[x.first])} à ${fmt(N.times[x.last]+STEP)} · au mieux ${Math.round(x.alt[b])}° vers ${dir(x.az[b])} à ${fmt(N.times[b])}${lune}</div><div class="barre">${seg}</div></li>`}).join('');
+    const ph=PH[o.id];
+    const vign=ph?`<img class="vign" src="${esc(ph.img)}" alt="" loading="lazy">`:`<div class="vign vide">${PH_OK?'pas de photo':''}</div>`;
+    return `<li data-i="${i}"${i===sel?' class="sel"':''}>${vign}<div class="corps"><div class="l1"><b>${esc(o.id)}</b>${o.name?`<span>${esc(o.name)}</span>`:''}<em>${esc(TYPES[o.type])}${o.mag<99?` · mag ${o.mag}`:''}</em></div>`+
+      `<div class="l2"><strong>${dur(x.mins)}</strong> · de ${fmt(N.times[x.first])} à ${fmt(N.times[x.last]+STEP)} · au mieux ${Math.round(x.alt[b])}° vers ${dir(x.az[b])} à ${fmt(N.times[b])}${lune}</div><div class="barre">${seg}</div></div>${i===sel?detail(o):''}</li>`}).join('');
   drawSky();
 }
 
@@ -732,9 +750,12 @@ document.querySelectorAll('#filtres button').forEach(b=>b.onclick=()=>{setFiltre
 $('#heure').oninput=drawSky;
 $('#maint').onclick=()=>{const i=nowIndex();if(i==null){msg('Il ne fait pas nuit en ce moment pour cette date.');return}$('#heure').value=i;drawSky()};
 $('#date').onchange=()=>{sel=null;compute()};
-$('#liste').onclick=e=>{const li=e.target.closest('li[data-i]');if(!li)return;const i=+li.dataset.i;sel=sel===i?null:i;
-  document.querySelectorAll('#liste li').forEach(x=>x.classList.toggle('sel',+x.dataset.i===sel));
-  if(sel!=null){$('#heure').value=N.objs[i].best;$('#figCiel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}drawSky()};
+$('#liste').onclick=e=>{
+  if(e.target.closest('[data-carte]')){$('#figCiel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return}
+  if(e.target.closest('.detail'))return;
+  const li=e.target.closest('li[data-i]');if(!li)return;const i=+li.dataset.i;sel=sel===i?null:i;
+  if(sel!=null)$('#heure').value=N.objs[i].best;
+  render();const nl=document.querySelector(`#liste li[data-i="${i}"]`);if(nl&&sel!=null)nl.scrollIntoView({block:'nearest'})};
 const ro=new ResizeObserver(()=>{drawSky();drawEd()});ro.observe($('#ciel'));ro.observe($('#editeur'));
 setInterval(()=>{if(!$('#v-ciel').hidden)render();else if(!$('#v-releve').hidden)fillAstres()},60e3);
 
