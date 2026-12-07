@@ -83,9 +83,88 @@ label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.assist{max-width:560px;margin:0 auto;padding:20px max(4vw,16px) 110px}
+.num{color:var(--acc);font-weight:600;font-size:14px;margin:0}
+.assist h2{font-size:26px;line-height:1.15;margin:6px 0 10px}
+.assist p{margin:8px 0}
+.grand{width:100%;min-height:60px;font-size:18px;margin:10px 0}
+.ok{color:#9fe0bd;font-weight:600;min-height:1.5em}
+.rose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:300px;margin:12px auto}
+.rose button{min-height:64px;font-size:18px;font-weight:600}
+.rose button.on{background:var(--sky);border-color:#9fd4ff}
+.rose span{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center}
+.navw{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom));background:#0c1324;border-top:1px solid var(--line)}
+.navw button{min-height:52px}
+.schema{width:100%;height:auto;display:block;margin:6px 0;border-radius:12px;background:var(--panel)}
+.reglage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.reglage output{font-size:22px;font-weight:700;min-width:3em;text-align:right}
+.mesure{font-size:15px;color:var(--mute);margin:6px 0}
+.carte{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.carte p{margin:4px 0}
+.mode{margin:4px 0 2px;color:var(--mute);font-size:14px}
 </style>
 </head>
 <body>
+<section id="assistant" class="assist" hidden>
+  <div class="etape" data-e="1">
+    <p class="num">Étape 1 sur 4</p>
+    <h2>Où êtes-vous ?</h2>
+    <p>Votre position sert à calculer le ciel de ce soir. Elle reste dans votre téléphone.</p>
+    <button class="pri grand" id="wGps">Utiliser ma position</button>
+    <p id="wPos" class="ok"></p>
+    <details><summary>Entrer les coordonnées à la main</summary>
+      <div class="row">
+        <label class="champ"><span>Latitude</span><input id="wLat" type="number" step="0.0001" inputmode="decimal"></label>
+        <label class="champ"><span>Longitude (est positive)</span><input id="wLon" type="number" step="0.0001" inputmode="decimal"></label>
+      </div>
+    </details>
+  </div>
+
+  <div class="etape" data-e="2" hidden>
+    <p class="num">Étape 2 sur 4 · sur le balcon</p>
+    <h2>De quel côté voyez-vous le ciel ?</h2>
+    <p>Tenez le téléphone devant vous, l'écran face à vous, la caméra vers le milieu de votre vue. Appuyez :</p>
+    <button class="pri grand" id="wDir">Je vise le milieu de ma vue</button>
+    <p class="mesure" id="wDirTxt"></p>
+    <p>Puis touchez toutes les directions où vous voyez le ciel :</p>
+    <div class="rose" id="rose">
+      <button data-k="7">NO</button><button data-k="0">N</button><button data-k="1">NE</button>
+      <button data-k="6">O</button><span>vous</span><button data-k="2">E</button>
+      <button data-k="5">SO</button><button data-k="4">S</button><button data-k="3">SE</button>
+    </div>
+  </div>
+
+  <div class="etape" data-e="3" hidden>
+    <p class="num">Étape 3 sur 4 · sur le balcon</p>
+    <h2>Où commence le ciel, en bas ?</h2>
+    <p>Visez avec la croix le haut des toits d'en face (ou la rambarde si elle cache plus), puis appuyez.</p>
+    <svg class="schema" viewBox="0 0 320 130" aria-hidden="true"><rect x="10" y="22" width="120" height="10" fill="#4a5677"/><rect x="10" y="100" width="110" height="8" fill="#4a5677"/><rect x="112" y="82" width="6" height="18" fill="#4a5677"/><circle cx="60" cy="78" r="6" fill="#ebe8e1"/><rect x="235" y="52" width="70" height="78" fill="#2a3556"/><line x1="60" y1="78" x2="235" y2="52" stroke="#ff7a66" stroke-width="3"/><text x="135" y="95" fill="#ff7a66" font-size="13" font-family="system-ui">limite basse</text><line x1="60" y1="78" x2="130" y2="27" stroke="#5c6886" stroke-width="2" stroke-dasharray="4 4"/></svg>
+    <button class="pri grand" id="wLo">Je vise le haut des toits</button>
+    <div class="reglage"><input type="range" id="wLoR" min="0" max="60" step="1" aria-label="Limite basse"><output id="wLoTxt"></output></div>
+    <p class="mesure" id="wLoMes"></p>
+  </div>
+
+  <div class="etape" data-e="4" hidden>
+    <p class="num">Étape 4 sur 4 · sur le balcon</p>
+    <h2>Le balcon du dessus cache-t-il le haut du ciel ?</h2>
+    <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button id="wHiNon">Non</button><button id="wHiOui">Oui</button></div>
+    <div id="wHiBloc" hidden>
+      <p>Visez avec la croix le bord du balcon du dessus, puis appuyez.</p>
+      <svg class="schema" viewBox="0 0 320 130" aria-hidden="true"><rect x="10" y="22" width="120" height="10" fill="#4a5677"/><rect x="10" y="100" width="110" height="8" fill="#4a5677"/><rect x="112" y="82" width="6" height="18" fill="#4a5677"/><circle cx="60" cy="78" r="6" fill="#ebe8e1"/><rect x="235" y="52" width="70" height="78" fill="#2a3556"/><line x1="60" y1="78" x2="130" y2="27" stroke="#ff7a66" stroke-width="3"/><text x="140" y="24" fill="#ff7a66" font-size="13" font-family="system-ui">limite haute</text><line x1="60" y1="78" x2="235" y2="52" stroke="#5c6886" stroke-width="2" stroke-dasharray="4 4"/></svg>
+      <button class="pri grand" id="wHi">Je vise le bord du balcon</button>
+      <div class="reglage"><input type="range" id="wHiR" min="20" max="90" step="1" aria-label="Limite haute"><output id="wHiTxt"></output></div>
+      <p class="mesure" id="wHiMes"></p>
+    </div>
+  </div>
+
+  <div id="wVis" hidden>
+    <div class="viseur"><video id="wVideo" autoplay playsinline muted></video><div class="croix"></div><div id="wLecture" class="lecture">Démarrage des capteurs...</div></div>
+  </div>
+
+  <div class="navw"><button id="wPrec">Retour</button><button id="wSuiv" class="pri">Suivant</button></div>
+</section>
+
+<div id="app">
 <header>
   <h1>Ciel du balcon</h1>
   <p id="resume" class="resume">Chargement...</p>
@@ -94,6 +173,8 @@ label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 <div id="insecure" class="alerte" hidden>Cette page n'est pas ouverte en https : la boussole, le GPS et la caméra seront bloqués par le navigateur. Le calcul et le dessin au doigt fonctionnent quand même.</div>
 
 <section id="v-ciel" class="view">
+  <div class="carte"><p><b>Comment l'utiliser :</b> la liste plus bas donne les objets que vous verrez depuis votre balcon cette nuit. Tapez le nom en gras (par exemple M 42) dans la recherche de l'appli Seestar, entre les heures indiquées.</p></div>
+  <button id="lancer" class="pri grand" hidden>Configurer mon balcon</button>
   <div class="ctl">
     <label>Nuit du <input type="date" id="date"></label>
     <div class="chips" id="filtres">
@@ -113,18 +194,22 @@ label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 </section>
 
 <section id="v-releve" class="view" hidden>
-  <p class="aide">Posez-vous là où sera le Seestar, à sa hauteur. Choisissez le bord à relever, visez-le avec la croix, puis maintenez le bouton en balayant lentement tout le long du bord.</p>
-  <div class="viseur"><video id="video" autoplay playsinline muted></video><div class="croix"></div><div id="lecture" class="lecture">Capteurs arrêtés</div></div>
-  <div class="row"><button id="demarrer" class="pri">Démarrer boussole et caméra</button></div>
+  <div class="carte"><p id="resumeBalcon"></p></div>
+  <button id="refaire" class="pri grand">Refaire l'assistant du balcon</button>
+  <h2>Votre fenêtre de ciel</h2>
+  <p class="aide">La zone bleue est le ciel que vous voyez. Le reste est caché par les immeubles, le mur ou le balcon du dessus.</p>
+  <div class="fig petit"><canvas id="editeur" aria-label="Éditeur de la fenêtre de ciel"></canvas></div>
+  <p class="mode">Pour corriger au doigt sur le graphique, choisissez d'abord quoi tracer :</p>
   <div class="seg" id="modes"><button data-m="lo" class="on">Bord bas</button><button data-m="hi">Plafond</button><button data-m="del">Gomme</button></div>
-  <button id="tracer" class="hold">Maintenir pour tracer</button>
   <div class="row"><button id="annuler">Annuler</button><button id="effacer">Tout effacer</button></div>
 
-  <h2>Votre fenêtre de ciel</h2>
-  <p class="aide">Le bord bas (immeubles, rambarde) définit les directions ouvertes. Le plafond (balcon du dessus) est facultatif. Vous pouvez aussi dessiner au doigt ici, avec le mode choisi.</p>
-  <div class="fig petit"><canvas id="editeur" aria-label="Éditeur de la fenêtre de ciel"></canvas></div>
   <details>
-    <summary>Saisie par valeurs</summary>
+  <summary>Mode expert : relevé précis à la boussole</summary>
+  <p class="aide">Pour une forme exacte (toits irréguliers). Posez-vous là où sera le Seestar. Choisissez Bord bas ou Plafond ci-dessus, visez le bord avec la croix et maintenez le bouton en le suivant lentement.</p>
+  <div class="viseur"><video id="video" autoplay playsinline muted></video><div class="croix"></div><div id="lecture" class="lecture">Capteurs arrêtés</div></div>
+  <div class="row"><button id="demarrer" class="pri">Démarrer boussole et caméra</button></div>
+  <button id="tracer" class="hold">Maintenir pour tracer</button>
+  <h2>Saisie par valeurs</h2>
     <div class="row">
       <label>De <input id="qa1" type="number" inputmode="numeric" value="90" min="0" max="359">°</label>
       <label>à <input id="qa2" type="number" inputmode="numeric" value="270" min="0" max="359">°</label>
@@ -135,12 +220,12 @@ label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
       <button id="qok">Appliquer</button>
     </div>
     <p class="aide">Azimuts dans le sens horaire depuis le nord : 90 = est, 180 = sud, 270 = ouest.</p>
-  </details>
 
   <h2>Calibrer la boussole</h2>
   <p class="aide">Le métal et le béton du balcon peuvent dévier la boussole de plusieurs degrés. Visez un astre avec la croix, puis appuyez sur Caler.</p>
   <div class="row"><select id="astre" aria-label="Astre visé"></select><button id="caler">Caler</button><button id="raz">Remettre à zéro</button></div>
   <p id="decalage" class="aide"></p>
+  </details>
 </section>
 
 <section id="v-reglages" class="view" hidden>
@@ -162,7 +247,8 @@ label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
 </section>
 </main>
 
-<nav class="tabs"><button data-v="ciel" class="on">Ce soir</button><button data-v="releve">Relevé</button><button data-v="reglages">Réglages</button></nav>
+<nav class="tabs"><button data-v="ciel" class="on">Ce soir</button><button data-v="releve">Mon balcon</button><button data-v="reglages">Réglages</button></nav>
+</div>
 <div id="toast" class="toast" role="status"></div>
 
 <script>
@@ -357,7 +443,10 @@ const STEP=5*60e3;
 
 // ---------- état ----------
 const KEY='cielBalcon.v1';
-const S={lat:null,lon:null,minAlt:15,twi:-12,rouge:false,azOff:0,altOff:0,filtre:'neb',lo:Array(360).fill(null),hi:Array(360).fill(null)};
+const S={lat:null,lon:null,minAlt:15,twi:-12,rouge:false,azOff:0,altOff:0,filtre:'neb',lo:Array(360).fill(null),hi:Array(360).fill(null),done:false,wiz:{sec:[0,0,0,0,0,0,0,0],lo:15,hi:null}};
+let wStep=0;
+const DIRL=['nord','nord-est','est','sud-est','sud','sud-ouest','ouest','nord-ouest'];
+const dirLong=az=>`${DIRL[Math.round(n360(az)/45)%8]} (${Math.round(n360(az))}°)`;
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in S)if(k in o)S[k]=o[k]}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let maskOn=S.lo.some(v=>v!=null);
@@ -388,6 +477,7 @@ function nowIndex(){if(!N||!N.times.length)return null;const t=Date.now(),T=N.ti
 
 function render(){
   const r=$('#resume'),L=$('#liste'),E=$('#echelle');
+  $('#lancer').hidden=S.lat!=null&&(S.done||maskOn);
   if(!N){r.textContent='Indiquez votre position dans Réglages pour calculer la nuit.';L.innerHTML='';E.innerHTML='';$('#compte').textContent='';drawSky();return}
   const T=N.times,ev=evening().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   if(!T.length){r.textContent=`Nuit du ${ev} : le Soleil ne descend pas sous ${S.twi}°. Changez le seuil dans Réglages.`;L.innerHTML='';E.innerHTML='';$('#compte').textContent='';drawSky();return}
@@ -466,7 +556,7 @@ function drawEd(){
 // ---------- édition du masque ----------
 let mode='lo';const undo=[];
 const pushUndo=()=>{undo.push({lo:S.lo.slice(),hi:S.hi.slice()});if(undo.length>40)undo.shift()};
-function maskChanged(){maskOn=S.lo.some(v=>v!=null);save();compute();drawEd()}
+function maskChanged(){maskOn=S.lo.some(v=>v!=null);save();compute();drawEd();resumeBalcon()}
 function setBin(b,v){b=((Math.round(b)%360)+360)%360;if(mode==='del'){S.lo[b]=null;S.hi[b]=null}else (mode==='lo'?S.lo:S.hi)[b]=Math.max(0,Math.min(90,v))}
 function applyTo(st,az,al){
   if(st.last&&Math.abs(n180(az-st.last[0]))<30){const [a0,v0]=st.last,d=n180(az-a0),n=Math.max(1,Math.ceil(Math.abs(d)));for(let k=0;k<=n;k++)setBin(a0+d*k/n,v0+(al-v0)*k/n)}else setBin(az,al);
@@ -499,22 +589,25 @@ function onOri(e){
   if(!raf)raf=requestAnimationFrame(()=>{raf=0;readout();if(!$('#v-releve').hidden)drawEd()});
 }
 function readout(){
-  const L=$('#lecture');if(!sens.cur){L.textContent=sens.on?'En attente des capteurs...':'Capteurs arrêtés';return}
+  const L=$('#lecture'),W=$('#wLecture');
+  if(!sens.cur){L.textContent=sens.on?'En attente des capteurs...':'Capteurs arrêtés';W.textContent=sens.on?'En attente des capteurs...':'Capteurs arrêtés';return}
+  W.textContent=wStep===2?`Vous visez : ${dirLong(sens.cur[0])}`:`Hauteur visée : ${Math.round(sens.cur[1])}°`;
   const [az,al]=sens.cur,b=Math.round(az)%360,lo=S.lo[b],hi=S.hi[b];
   L.textContent=`Azimut ${Math.round(az)}° ${dir(az)} · hauteur ${Math.round(al)}°`+(lo!=null?` · bas ${Math.round(lo)}°`:'')+(hi!=null?` · plafond ${Math.round(hi)}°`:'')+(sens.abs?'':' · boussole relative, calibrez');
 }
 let stream=null;
-$('#demarrer').onclick=async()=>{
+async function startSensors(){
   if(!sens.on){
     try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission()}catch(e){}
     window.addEventListener('deviceorientationabsolute',onOri);window.addEventListener('deviceorientation',onOri);sens.on=true;readout();
-    setTimeout(()=>{if(!sens.raw)msg('Aucune donnée de boussole. Il faut ouvrir la page en https sur le téléphone.')},2000);
+    setTimeout(()=>{if(!sens.raw)msg('Pas de capteurs : réglez avec le curseur ou les boutons.')},2000);
   }
   if(!stream&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('#video').srcObject=stream}catch(e){msg('Caméra indisponible. La croix suffit pour viser.')}
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('#video').srcObject=stream;$('#wVideo').srcObject=stream}catch(e){}
   }
   $('#demarrer').textContent='Capteurs actifs';
-};
+}
+$('#demarrer').onclick=startSensors;
 const tr=$('#tracer');
 tr.addEventListener('contextmenu',e=>e.preventDefault());
 tr.addEventListener('pointerdown',e=>{e.preventDefault();if(!sens.cur){msg('Démarrez d\'abord la boussole.');return}tr.setPointerCapture(e.pointerId);tracing=true;pushUndo();trSt.last=null;applyTo(trSt,sens.cur[0],sens.cur[1]);tr.classList.add('on');tr.textContent='Tracé en cours...';try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}});
@@ -556,6 +649,56 @@ $('#telecharger').onclick=()=>{const a=document.createElement('a');a.href=URL.cr
 $('#importer').onclick=()=>load($('#json').value);
 $('#fichier').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(load)};
 
+// ---------- assistant ----------
+const W=S.wiz;
+function wShow(n){
+  wStep=n;document.querySelectorAll('.etape').forEach(e=>e.hidden=+e.dataset.e!==n);
+  $('#wVis').hidden=!(n===2||n===3||(n===4&&W.hi!=null));
+  const anchor={2:'#wDir',3:'#wLo',4:'#wHi'}[n];if(anchor)$(anchor).before($('#wVis'));
+  $('#wPrec').textContent=n===1?'Annuler':'Retour';$('#wSuiv').textContent=n===4?'Terminer':'Suivant';
+  if(n===1){$('#wLat').value=S.lat??'';$('#wLon').value=S.lon??'';$('#wPos').textContent=S.lat!=null?`Position : ${S.lat.toFixed(2)}, ${S.lon.toFixed(2)}`:''}
+  if(n===2)wRose();
+  if(n===3){$('#wLoR').value=W.lo;$('#wLoTxt').textContent=W.lo+'°'}
+  if(n===4){$('#wHiNon').classList.toggle('on',W.hi==null);$('#wHiOui').classList.toggle('on',W.hi!=null);$('#wHiBloc').hidden=W.hi==null;if(W.hi!=null){$('#wHiR').value=W.hi;$('#wHiTxt').textContent=W.hi+'°'}}
+  readout();window.scrollTo(0,0);
+}
+function openWizard(){$('#app').hidden=true;$('#assistant').hidden=false;wShow(1)}
+function closeWizard(){$('#assistant').hidden=true;$('#app').hidden=false;wStep=0;render();drawEd()}
+function wRose(){document.querySelectorAll('#rose button').forEach(b=>b.classList.toggle('on',!!W.sec[+b.dataset.k]))}
+document.querySelectorAll('#rose button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;W.sec[k]=W.sec[k]?0:1;wRose()});
+const posSet=(la,lo)=>{S.lat=+la.toFixed(4);S.lon=+n180(lo).toFixed(4);save();syncInputs();$('#wPos').textContent=`Position : ${S.lat.toFixed(2)}, ${S.lon.toFixed(2)}`};
+$('#wGps').onclick=()=>{if(!navigator.geolocation){msg('GPS indisponible : entrez les coordonnées à la main.');return}$('#wPos').textContent='Recherche...';
+  navigator.geolocation.getCurrentPosition(p=>posSet(p.coords.latitude,p.coords.longitude),e=>{$('#wPos').textContent='';msg('Position refusée ou indisponible. Entrez-la à la main.')},{enableHighAccuracy:true,timeout:15000})};
+const wManual=()=>{const a=num($('#wLat').value),b=num($('#wLon').value);if(a!=null&&b!=null&&Math.abs(a)<=90)posSet(a,b)};
+$('#wLat').onchange=wManual;$('#wLon').onchange=wManual;
+$('#wDir').onclick=()=>{if(!sens.cur){msg('Boussole indisponible : touchez les directions vous-même.');return}const k=Math.round(n360(sens.cur[0])/45)%8;
+  W.sec=[0,0,0,0,0,0,0,0];for(const d of [-1,0,1])W.sec[(k+d+8)%8]=1;wRose();$('#wDirTxt').textContent=`Milieu de votre vue : ${dirLong(sens.cur[0])}. Ajustez les directions si besoin.`};
+const clampI=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v)));
+$('#wLo').onclick=()=>{if(!sens.cur){msg('Capteurs indisponibles : réglez avec le curseur.');return}W.lo=clampI(sens.cur[1],0,60);$('#wLoR').value=W.lo;$('#wLoTxt').textContent=W.lo+'°';$('#wLoMes').textContent=`Mesuré : ${W.lo}°. Vous pouvez viser à nouveau ou ajuster.`};
+$('#wLoR').oninput=()=>{W.lo=+$('#wLoR').value;$('#wLoTxt').textContent=W.lo+'°'};
+$('#wHiNon').onclick=()=>{W.hi=null;wShow(4)};
+$('#wHiOui').onclick=()=>{if(W.hi==null)W.hi=60;wShow(4)};
+$('#wHi').onclick=()=>{if(!sens.cur){msg('Capteurs indisponibles : réglez avec le curseur.');return}W.hi=clampI(sens.cur[1],20,90);$('#wHiR').value=W.hi;$('#wHiTxt').textContent=W.hi+'°';$('#wHiMes').textContent=`Mesuré : ${W.hi}°. Vous pouvez viser à nouveau ou ajuster.`};
+$('#wHiR').oninput=()=>{W.hi=+$('#wHiR').value;$('#wHiTxt').textContent=W.hi+'°'};
+$('#wPrec').onclick=()=>{if(wStep===1){if(S.done||S.lat!=null)closeWizard();else msg('Indiquez au moins votre position.')}else wShow(wStep-1)};
+$('#wSuiv').onclick=()=>{
+  if(wStep===1){if(S.lat==null){msg('Indiquez votre position pour continuer.');return}startSensors();wShow(2);return}
+  if(wStep===2){if(!W.sec.some(Boolean)){msg('Touchez au moins une direction.');return}wShow(3);return}
+  if(wStep===3){wShow(4);return}
+  if(W.hi!=null&&W.hi<=W.lo+5){msg('La limite haute doit être au-dessus de la limite basse.');return}
+  pushUndo();S.lo=Array(360).fill(null);S.hi=Array(360).fill(null);
+  W.sec.forEach((on,k)=>{if(on)for(let d=-22;d<=22;d++){const b=n360(k*45+d);S.lo[b]=W.lo;S.hi[b]=W.hi}});
+  S.done=true;maskChanged();closeWizard();msg('Balcon enregistré.');
+};
+function resumeBalcon(){
+  const el=$('#resumeBalcon');if(!maskOn){el.textContent='Balcon non configuré : le ciel entier est supposé visible.';return}
+  const open=W.sec.map((v,k)=>v?DIRL[k]:null).filter(Boolean);
+  const sameAsWiz=S.lo.every((v,b)=>{const k=Math.round(b/45)%8;return W.sec[k]?v===W.lo&&S.hi[b]===W.hi:v==null});
+  el.textContent=sameAsWiz?`Vous voyez le ciel vers : ${open.join(', ')}. Au-dessus de ${W.lo}°${W.hi!=null?`, jusqu'à ${W.hi}° (balcon du dessus)`:''}.`:'Fenêtre de ciel personnalisée (voir le graphique).';
+}
+$('#refaire').onclick=openWizard;
+$('#lancer').onclick=openWizard;
+
 // ---------- navigation ----------
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
@@ -578,7 +721,8 @@ setInterval(()=>{if(!$('#v-ciel').hidden)render();else if(!$('#v-releve').hidden
 
 if(!window.isSecureContext)$('#insecure').hidden=false;
 $('#date').value=ymd(evening());
-syncInputs();setFiltre(S.filtre);compute();
+syncInputs();setFiltre(S.filtre);compute();resumeBalcon();
+if(!S.done&&(S.lat==null||!maskOn))openWizard();
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
